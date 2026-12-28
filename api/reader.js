@@ -2,7 +2,7 @@ export const config = {
   runtime: 'edge',
 };
 
-const PROJECT_ID = 'growth-refinery';
+const PROJECT_ID = 'amosrise-73898';
 const COLLECTION_NAME = 'articles';
 const SITE_NAME = 'AmosRise';
 const DEFAULT_COVER = 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80';
