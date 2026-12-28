@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How to Build Fast, Accessible Personal Blogs From Scratch — AmosRise</title>
+  <meta name="description" id="metaDescription" content="Ideas, code, and stories worth sharing on AmosRise.">
+  <link rel="canonical" id="canonicalLink" href="">
+
+  <!-- Dynamic OpenGraph / Social Metadata -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="AmosRise">
+  <meta property="og:title" id="ogTitle" content="Article Reader — AmosRise">
+  <meta property="og:description" id="ogDescription" content="Ideas, code, and stories worth sharing on AmosRise.">
+  <meta property="og:image" id="ogImage" content="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80">
+  <meta property="og:url" id="ogUrl" content="">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" id="twitterTitle" content="Article Reader — AmosRise">
+  <meta name="twitter:description" id="twitterDescription" content="Ideas, code, and stories worth sharing on AmosRise.">
+  <meta name="twitter:image" id="twitterImage" content="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80">
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json" id="articleJsonLd">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "How to Build Fast, Accessible Personal Blogs From Scratch",
+      "description": "Ideas, code, and stories worth sharing on AmosRise.",
+      "image": ["https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80"],
+      "datePublished": "2026-12-17",
+      "author": {
+        "@type": "Person",
+        "name": "AmosRise"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "AmosRise"
+      }
+    }
+  </script>
+
+  <!-- Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+
+  <!-- Root-relative stylesheet path (ensure /reader.css exists or change to /feed.css) -->
+  <link rel="stylesheet" href="/reader.css">
+
+  <!-- DOMPurify for safe HTML rendering -->
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+</head>
+
+<body class="light-theme">
+
+  <!-- Reading Progress Bar -->
+  <div class="reading-progress" id="readingProgress"></div>
+
+  <!--
+    - #SITE HEADER (Sticky)
+  -->
+  <header class="site-header">
+    <div class="container">
+      <nav class="navbar">
+        <a href="/index.html" class="brand-logo">Amos<span>Rise</span></a>
+
+        <div class="header-actions">
+          <ul class="desktop-nav">
+            <li><a href="/index.html" class="nav-link">Home</a></li>
+            <li><a href="/index.html#about" class="nav-link">About Me</a></li>
+            <li><a href="/index.html#contact" class="nav-link">Contact</a></li>
+          </ul>
+
+          <div class="btn-group">
+            <button type="button" class="header-search-btn" id="headerSearchBtn" aria-label="Toggle live search">
+              <ion-icon name="search-outline"></ion-icon>
+            </button>
+
+            <button type="button" class="nav-menu-btn" aria-label="Open navigation menu">
+              <ion-icon name="menu-outline"></ion-icon>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sidebar Navigation Drawer -->
+        <div class="mobile-nav" id="sidebarNav">
+          <button type="button" class="nav-close-btn" aria-label="Close navigation menu">
+            <ion-icon name="close-outline"></ion-icon>
+          </button>
+
+          <div class="wrapper">
+            <p class="h3 nav-title">Main Menu</p>
+            <ul>
+              <li class="nav-item"><a href="/index.html" class="nav-link">Home</a></li>
+              <li class="nav-item"><a href="/index.html#about" class="nav-link">About Me</a></li>
+              <li class="nav-item"><a href="/index.html#contact" class="nav-link">Contact</a></li>
+              <li class="nav-item"><a href="/admin.html" class="nav-link">Admin</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="h3 nav-title">Topics</p>
+            <ul>
+              <li class="nav-item"><a href="/index.html#blog" class="nav-link">All Posts</a></li>
+              <li class="nav-item"><a href="/index.html?topic=Tech#blog" class="nav-link">Tech</a></li>
+              <li class="nav-item"><a href="/index.html?topic=Ideas#blog" class="nav-link">Ideas</a></li>
+              <li class="nav-item"><a href="/index.html?topic=Personal#blog" class="nav-link">Personal</a></li>
+              <li class="nav-item"><a href="/index.html?topic=Profit#blog" class="nav-link">Profit</a></li>
+            </ul>
+          </div>
+
+          <div class="sidebar-mode-box">
+            <button type="button" class="sidebar-mode-btn" id="sidebarModeBtn" aria-label="Switch color mode">
+              <span id="sidebarModeText">Dark Mode</span>
+              <ion-icon name="moon-outline" id="sidebarModeIcon"></ion-icon>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Live Search Bar (Redirects to /index.html?q=...) -->
+      <form class="live-search-bar" id="liveSearchBar" action="/index.html" method="get">
+        <div class="live-search-inner">
+          <input type="search" name="q" class="live-search-input" id="liveSearchInput" placeholder="Search posts on AmosRise...">
+          <button type="button" class="clear-search-btn" id="clearSearchBtn" aria-label="Clear search">
+            <ion-icon name="close-circle-outline"></ion-icon>
+          </button>
+        </div>
+      </form>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!--
+        - ARTICLE COLUMN
+      -->
+      <div class="article-column">
+        <div class="reader-status" id="readerStatus" style="display:none;"></div>
+
+        <!-- Single-Line Breadcrumbs Navigation -->
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <ol class="breadcrumbs-list">
+            <li class="breadcrumbs-item">
+              <a href="/index.html" class="breadcrumbs-link">
+                <ion-icon name="home-outline"></ion-icon>
+                <span>Home</span>
+              </a>
+            </li>
+            <li class="breadcrumbs-item" aria-hidden="true">
+              <ion-icon name="chevron-forward-outline" class="breadcrumbs-sep"></ion-icon>
+            </li>
+            <li class="breadcrumbs-item breadcrumbs-item--current">
+              <span class="breadcrumbs-current" id="breadcrumbCurrent" aria-current="page">
+                How to Build Fast, Accessible Personal Blogs From Scratch
+              </span>
+            </li>
+          </ol>
+        </nav>
+
+        <article class="article-card" id="articleCard">
+          <div class="article-header">
+            <a href="/index.html?topic=Tech#blog" class="blog-topic text-tiny" id="postTopic">Tech</a>
+
+            <h1 class="article-title" id="postTitle">
+              How to Build Fast, Accessible Personal Blogs From Scratch
+            </h1>
+
+            <div class="article-meta-row">
+              <div class="wrapper-flex">
+                <div class="profile-wrapper">
+                  <img id="authorAvatar" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&q=80" alt="AmosRise">
+                </div>
+                <div class="wrapper">
+                  <a href="/index.html#about" class="h4" id="authorName">AmosRise</a>
+                  <p class="meta-line">
+                    <time id="postDate" datetime="2026-12-17">Dec 17, 2026</time>
+                    <span class="separator"></span>
+                    <ion-icon name="time-outline"></ion-icon>
+                    <span id="postReadTime">5 min read</span>
+                  </p>
+                </div>
+              </div>
+
+              <div class="share-actions" aria-label="Share article">
+                <button type="button" class="share-btn" id="shareFacebookBtn" aria-label="Share on Facebook">
+                  <ion-icon name="logo-facebook"></ion-icon>
+                </button>
+                <button type="button" class="share-btn" id="shareTwitterBtn" aria-label="Share on X / Twitter">
+                  <ion-icon name="logo-twitter"></ion-icon>
+                </button>
+                <button type="button" class="share-btn" id="shareWhatsappBtn" aria-label="Share on WhatsApp">
+                  <ion-icon name="logo-whatsapp"></ion-icon>
+                </button>
+                <button type="button" class="share-btn" id="copyLinkBtn" aria-label="Copy article link">
+                  <ion-icon name="link-outline"></ion-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <figure class="article-hero-banner">
+            <img id="postBanner" src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80" alt="Article featured image">
+          </figure>
+
+          <div class="article-body" id="postBody">
+            <p>
+              When you build a personal blog, speed and clarity are your biggest advantages. Readers on mobile connections and mid-range devices appreciate pages that load instantly, read comfortably, and respect their battery and data.
+            </p>
+          </div>
+
+          <div class="article-tags" id="articleTags">
+            <a href="/index.html?tag=webdev#blog" class="hashtag">#webdev</a>
+            <a href="/index.html?tag=firebase#blog" class="hashtag">#firebase</a>
+            <a href="/index.html?tag=html#blog" class="hashtag">#html</a>
+            <a href="/index.html?tag=css#blog" class="hashtag">#css</a>
+          </div>
+        </article>
+
+        <!-- Author Bio Card -->
+        <section class="author-bio-card" aria-label="About the author">
+          <div class="author-bio-avatar">
+            <img id="authorBioAvatar" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&q=80" alt="AmosRise">
+          </div>
+          <div class="author-bio-text">
+            <p class="h4" id="authorBioName">Written by AmosRise</p>
+            <p id="authorBioDesc">Web developer sharing practical guides on web performance, accessibility, databases, and building clean digital products from scratch.</p>
+          </div>
+        </section>
+
+        <!-- Related Posts -->
+        <section class="related-section" id="relatedSection" aria-label="Related articles">
+          <h2 class="h2">Related Articles</h2>
+          <div class="blog-card-group" id="relatedPostsGrid"></div>
+        </section>
+      </div>
+
+      <!--
+        - ASIDE
+      -->
+      <aside class="aside">
+        <div class="topics">
+          <h2 class="h2">Topics</h2>
+
+          <a href="/index.html?topic=Tech#blog" class="topic-btn">
+            <div class="icon-box"><ion-icon name="code-slash-outline"></ion-icon></div>
+            <p>Tech</p>
+          </a>
+
+          <a href="/index.html?topic=Ideas#blog" class="topic-btn">
+            <div class="icon-box"><ion-icon name="bulb-outline"></ion-icon></div>
+            <p>Ideas</p>
+          </a>
+
+          <a href="/index.html?topic=Personal#blog" class="topic-btn">
+            <div class="icon-box"><ion-icon name="person-outline"></ion-icon></div>
+            <p>Personal</p>
+          </a>
+
+          <a href="/index.html?topic=Profit#blog" class="topic-btn">
+            <div class="icon-box"><ion-icon name="trending-up-outline"></ion-icon></div>
+            <p>Profit</p>
+          </a>
+        </div>
+
+        <div class="tags">
+          <h2 class="h2">Tags</h2>
+          <div class="wrapper">
+            <a href="/index.html?tag=webdev#blog" class="hashtag">#webdev</a>
+            <a href="/index.html?tag=firebase#blog" class="hashtag">#firebase</a>
+            <a href="/index.html?tag=ideas#blog" class="hashtag">#ideas</a>
+            <a href="/index.html?tag=growth#blog" class="hashtag">#growth</a>
+            <a href="/index.html?tag=html#blog" class="hashtag">#html</a>
+            <a href="/index.html?tag=css#blog" class="hashtag">#css</a>
+          </div>
+        </div>
+
+        <div class="newsletter">
+          <h2 class="h2">Newsletter</h2>
+          <div class="wrapper">
+            <p>Subscribe to our newsletter to be among the first to keep up with the latest updates.</p>
+            <form id="newsletterForm">
+              <input type="email" name="email" id="newsletterEmail" placeholder="Email Address" required>
+              <button type="submit" class="btn btn-primary">Subscribe</button>
+            </form>
+            <p class="newsletter-msg" id="newsletterMsg"></p>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!--
+    - #FOOTER
+  -->
+  <footer>
+    <div class="container">
+      <div class="wrapper">
+        <a href="/index.html" class="brand-logo footer-logo">Amos<span>Rise</span></a>
+        <p class="footer-text">Ideas, code, and stories worth sharing.</p>
+        <div class="footer-socials">
+          <a href="#" class="footer-social-link" aria-label="GitHub"><ion-icon name="logo-github"></ion-icon></a>
+          <a href="#" class="footer-social-link" aria-label="Twitter"><ion-icon name="logo-twitter"></ion-icon></a>
+          <a href="#" class="footer-social-link" aria-label="LinkedIn"><ion-icon name="logo-linkedin"></ion-icon></a>
+          <a href="/index.html#contact" class="footer-social-link" aria-label="Email"><ion-icon name="mail-outline"></ion-icon></a>
+        </div>
+      </div>
+
+      <div class="wrapper">
+        <p class="footer-title">Quick Links</p>
+        <ul class="footer-list">
+          <li><a href="/index.html#about" class="footer-link">About</a></li>
+          <li><a href="/index.html#blog" class="footer-link">Articles</a></li>
+          <li><a href="/index.html#contact" class="footer-link">Contact</a></li>
+          <li><a href="/privacy.html" class="footer-link">Privacy Policy</a></li>
+          <li><a href="/disclosure.html" class="footer-link">Disclosure</a></li>
+          <li><a href="/sitemap.xml" class="footer-link">Sitemap</a></li>
+        </ul>
+      </div>
+
+      <div class="wrapper">
+        <p class="footer-title">Newsletter</p>
+        <p class="footer-text">Get new posts straight to your inbox.</p>
+        <form class="footer-newsletter-form" id="footerNewsletterForm">
+          <input type="email" class="footer-newsletter-input" id="footerNewsletterEmail" placeholder="you@example.com" required>
+          <button type="submit" class="btn btn-primary footer-newsletter-btn">Join</button>
+        </form>
+        <p class="footer-newsletter-msg" id="footerNewsletterMsg"></p>
+      </div>
+    </div>
+
+    <p class="copyright">
+      &copy; Copyright 2026 <a href="/index.html">AmosRise</a>
+    </p>
+  </footer>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast">Link copied to clipboard!</div>
+
+  <!-- UI + Firebase Firestore Module -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      addDoc,
+      serverTimestamp,
+      query,
+      where,
+      limit
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB29rQJnjLDlcl2m5rUBp30drxieLYQAxc",
+      authDomain: "growth-refinery.firebaseapp.com",
+      databaseURL: "https://growth-refinery-default-rtdb.firebaseio.com",
+      projectId: "growth-refinery",
+      storageBucket: "growth-refinery.firebasestorage.app",
+      messagingSenderId: "57791606499",
+      appId: "1:57791606499:web:ea8fd295189bab610d9fd6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const COLLECTION_NAME = 'articles';
+    const NEWSLETTER_COLLECTION = 'newsletterSubscribers';
+    const CACHE_KEY = 'amosrise-home-cache-v2';
+    const CACHE_TTL_MS = 15 * 60 * 1000;
+
+    const DEFAULT_COVER = 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80';
+    const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&q=80';
+
+    // 1. Mobile Navigation Sidebar Toggle
+    const nav = document.getElementById('sidebarNav');
+    const navMenuBtn = document.querySelector('.nav-menu-btn');
+    const navCloseBtn = document.querySelector('.nav-close-btn');
+
+    const navToggleFunc = () => nav.classList.toggle('active');
+    navMenuBtn.addEventListener('click', navToggleFunc);
+    navCloseBtn.addEventListener('click', navToggleFunc);
+    nav.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => nav.classList.remove('active'));
+    });
+
+    // 2. Theme Toggle Inside Sidebar Nav
+    const sidebarModeBtn = document.getElementById('sidebarModeBtn');
+    const sidebarModeText = document.getElementById('sidebarModeText');
+    const sidebarModeIcon = document.getElementById('sidebarModeIcon');
+
+    function setTheme(theme) {
+      if (theme === 'dark') {
+        document.body.classList.remove('light-theme');
+        document.body.classList.add('dark-theme');
+        sidebarModeText.textContent = 'Light Mode';
+        sidebarModeIcon.setAttribute('name', 'sunny-outline');
+      } else {
+        document.body.classList.remove('dark-theme');
+        document.body.classList.add('light-theme');
+        sidebarModeText.textContent = 'Dark Mode';
+        sidebarModeIcon.setAttribute('name', 'moon-outline');
+      }
+      localStorage.setItem('amosrise-theme', theme);
+    }
+
+    setTheme(localStorage.getItem('amosrise-theme') || 'light');
+
+    sidebarModeBtn.addEventListener('click', () => {
+      const isDark = document.body.classList.contains('dark-theme');
+      setTheme(isDark ? 'light' : 'dark');
+    });
+
+    // 3. Header Search Bar Toggle
+    const headerSearchBtn = document.getElementById('headerSearchBtn');
+    const liveSearchBar = document.getElementById('liveSearchBar');
+    const liveSearchInput = document.getElementById('liveSearchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    headerSearchBtn.addEventListener('click', () => {
+      const isOpen = liveSearchBar.classList.toggle('open');
+      headerSearchBtn.classList.toggle('active', isOpen);
+      if (isOpen) setTimeout(() => liveSearchInput.focus(), 60);
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      liveSearchInput.value = '';
+      liveSearchInput.focus();
+    });
+
+    // 4. Reading Progress Bar
+    const readingProgress = document.getElementById('readingProgress');
+    window.addEventListener('scroll', () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const scrolled = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
+      readingProgress.style.width = `${Math.min(100, Math.max(0, scrolled))}%`;
+    }, { passive: true });
+
+    // 5. Helpers for Slug & Canonical URL
+    function getArticleIdentifier() {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get('id') || params.get('slug') || params.get('post');
+      if (fromQuery) return decodeURIComponent(fromQuery).trim();
+
+      const pathMatch = window.location.pathname.match(/\/(?:article|post)\/([^/?#]+)/i);
+      if (pathMatch && pathMatch[1]) {
+        return decodeURIComponent(pathMatch[1]).trim();
+      }
+      return null;
+    }
+
+    function getCanonicalArticleUrl(post) {
+      const slug = post?.slug || post?.id || getArticleIdentifier();
+      return slug
+        ? `${window.location.origin}/article/${encodeURIComponent(slug)}`
+        : window.location.href;
+    }
+
+    // 6. Toast & Share Buttons
+    const toast = document.getElementById('toast');
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function configureShareButtons(post) {
+      const title = post?.title || document.getElementById('postTitle').textContent.trim();
+      const shareUrl = getCanonicalArticleUrl(post);
+      const encodedUrl = encodeURIComponent(shareUrl);
+      const encodedText = encodeURIComponent(`${title} — AmosRise`);
+
+      document.getElementById('shareFacebookBtn').onclick = () => {
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`, '_blank', 'noopener,noreferrer');
+      };
+
+      document.getElementById('shareTwitterBtn').onclick = () => {
+        window.open(`https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`, '_blank', 'noopener,noreferrer');
+      };
+
+      document.getElementById('shareWhatsappBtn').onclick = () => {
+        window.open(`https://wa.me/?text=${encodeURIComponent(`${title} — AmosRise ${shareUrl}`)}`, '_blank', 'noopener,noreferrer');
+      };
+
+      document.getElementById('copyLinkBtn').onclick = async () => {
+        if (navigator.share && window.matchMedia('(max-width: 649px)').matches) {
+          try {
+            await navigator.share({ title, url: shareUrl });
+            showToast('Shared!');
+            return;
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showToast('Link copied to clipboard!');
+        } catch {
+          showToast('Copy the URL from your browser bar.');
+        }
+      };
+    }
+
+    configureShareButtons(null);
+
+    // 7. Newsletter Firestore Persistence (Sidebar + Footer)
+    function bindNewsletter(formId, inputId, msgId, source) {
+      const form = document.getElementById(formId);
+      const input = document.getElementById(inputId);
+      const msg = document.getElementById(msgId);
+      if (!form) return;
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = input.value.trim().toLowerCase();
+        if (!email) return;
+
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        msg.textContent = 'Subscribing...';
+
+        try {
+          await addDoc(collection(db, NEWSLETTER_COLLECTION), {
+            email,
+            source,
+            createdAt: serverTimestamp()
+          });
+          msg.textContent = 'Thanks for subscribing to AmosRise!';
+          input.value = '';
+        } catch (err) {
+          console.error('Newsletter signup error:', err);
+          msg.textContent = 'Could not subscribe right now. Please try again.';
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+          setTimeout(() => { msg.textContent = ''; }, 5000);
+        }
+      });
+    }
+
+    bindNewsletter('newsletterForm', 'newsletterEmail', 'newsletterMsg', 'reader-sidebar');
+    bindNewsletter('footerNewsletterForm', 'footerNewsletterEmail', 'footerNewsletterMsg', 'reader-footer');
+
+    // 8. Helpers, Sanitization & JSON-LD
+    function normalizeImageUrl(url, fallback = DEFAULT_COVER) {
+      if (!url) return fallback;
+      try {
+        const parsed = new URL(String(url).trim());
+        if (parsed.hostname.includes('dropbox.com')) {
+          parsed.searchParams.delete('dl');
+          parsed.searchParams.set('raw', '1');
+          return parsed.toString();
+        }
+        return String(url).trim();
+      } catch {
+        return url;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeHtml(dirtyHtml) {
+      const allowedTags = [
+        'p', 'br', 'h2', 'h3', 'h4', 'blockquote', 'pre', 'code',
+        'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'a', 'figure', 'img'
+      ];
+      const allowedAttrs = ['href', 'src', 'alt', 'title', 'target', 'rel'];
+
+      if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
+        return window.DOMPurify.sanitize(dirtyHtml, {
+          ALLOWED_TAGS: allowedTags,
+          ALLOWED_ATTR: allowedAttrs,
+          ALLOW_DATA_ATTR: false
+        });
+      }
+
+      // Fallback sanitizer if CDN script failed to load
+      const template = document.createElement('template');
+      template.innerHTML = String(dirtyHtml ?? '');
+      const allowedSet = new Set(allowedTags);
+      const attrSet = new Set(allowedAttrs);
+
+      template.content.querySelectorAll('*').forEach(el => {
+        const tag = el.tagName.toLowerCase();
+        if (!allowedSet.has(tag)) {
+          el.remove();
+          return;
+        }
+        [...el.attributes].forEach(attr => {
+          const name = attr.name.toLowerCase();
+          const val = attr.value.trim().toLowerCase();
+          if (name.startsWith('on') || !attrSet.has(name)) {
+            el.removeAttribute(attr.name);
+          } else if ((name === 'href' || name === 'src') && val.startsWith('javascript:')) {
+            el.removeAttribute(attr.name);
+          }
+        });
+        if (tag === 'a') {
+          el.setAttribute('rel', 'noopener noreferrer');
+        }
+      });
+
+      return template.innerHTML;
+    }
+
+    function formatDate(createdAt) {
+      if (!createdAt) return { label: 'Recent', iso: '' };
+      const dateObj = typeof createdAt.toDate === 'function'
+        ? createdAt.toDate()
+        : (typeof createdAt.seconds === 'number' ? new Date(createdAt.seconds * 1000) : new Date(createdAt));
+      if (isNaN(dateObj.getTime())) return { label: 'Recent', iso: '' };
+      return {
+        label: dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        iso: dateObj.toISOString().slice(0, 10)
+      };
+    }
+
+    function formatArticleBody(rawContent, rawBody, fallbackExcerpt) {
+      const text = String(rawContent || rawBody || fallbackExcerpt || '').trim();
+      if (!text) return '<p>Full article content coming soon.</p>';
+      const html = /<[a-z][\s\S]*>/i.test(text)
+        ? text
+        : text.split(/\n\s*\n/).map(para => `<p>${escapeHtml(para).replace(/\n/g, '<br>')}</p>`).join('');
+      return sanitizeHtml(html);
+    }
+
+    function readHomeCache() {
+      try {
+        const raw = sessionStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (Date.now() - parsed.savedAt > CACHE_TTL_MS) return null;
+        return Array.isArray(parsed.posts) ? parsed.posts : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function updateJsonLd(post, coverUrl, authorName, publishedDate, updatedDate, canonicalUrl) {
+      const ldEl = document.getElementById('articleJsonLd');
+      if (!ldEl) return;
+
+      const schema = {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: post.seo?.metaTitle || post.title || 'Untitled Article',
+        description: post.seo?.metaDescription || post.excerpt || '',
+        image: [coverUrl],
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': canonicalUrl
+        },
+        author: {
+          '@type': 'Person',
+          name: authorName
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'AmosRise'
+        }
+      };
+
+      if (publishedDate.iso) schema.datePublished = publishedDate.iso;
+      if (updatedDate.iso) schema.dateModified = updatedDate.iso;
+
+      ldEl.textContent = JSON.stringify(schema);
+    }
+
+    function applySeoMetadata(post, coverUrl, authorName, publishedDate, updatedDate) {
+      const pageTitle = `${post.seo?.metaTitle || post.title} — AmosRise`;
+      const desc = (post.seo?.metaDescription || post.excerpt || `${post.title} — Read on AmosRise.`).slice(0, 160);
+      const shareUrl = getCanonicalArticleUrl(post);
+
+      document.title = pageTitle;
+      const setMeta = (selector, attr, value) => {
+        const el = document.querySelector(selector);
+        if (el && value) el.setAttribute(attr, value);
+      };
+
+      setMeta('#canonicalLink', 'href', shareUrl);
+      setMeta('#metaDescription', 'content', desc);
+      setMeta('#ogTitle', 'content', pageTitle);
+      setMeta('#ogDescription', 'content', desc);
+      setMeta('#ogImage', 'content', coverUrl);
+      setMeta('#ogUrl', 'content', shareUrl);
+      setMeta('#twitterTitle', 'content', pageTitle);
+      setMeta('#twitterDescription', 'content', desc);
+      setMeta('#twitterImage', 'content', coverUrl);
+
+      updateJsonLd(post, coverUrl, authorName, publishedDate, updatedDate, shareUrl);
+    }
+
+    // 1-Read Optimization: direct doc(id) lookup FIRST, query fallback SECOND
+    async function fetchArticleBySlugOrId(identifier) {
+      const directSnap = await getDoc(doc(db, COLLECTION_NAME, identifier));
+      if (directSnap.exists()) {
+        return { id: directSnap.id, ...directSnap.data() };
+      }
+
+      const slugSnap = await getDocs(
+        query(collection(db, COLLECTION_NAME), where('slug', '==', identifier), limit(1))
+      );
+      if (!slugSnap.empty) {
+        const d = slugSnap.docs[0];
+        return { id: d.id, ...d.data() };
+      }
+
+      return null;
+    }
+
+    function renderRelatedPosts(items, currentPost) {
+      const relatedGrid = document.getElementById('relatedPostsGrid');
+      const currentKey = currentPost.slug || currentPost.id;
+
+      const candidates = items.filter(p => (p.slug || p.id) !== currentKey);
+      if (!candidates.length) {
+        document.getElementById('relatedSection').style.display = 'none';
+        return;
+      }
+
+      candidates.sort((a, b) => {
+        const aSame = (a.category || '') === (currentPost.category || '') ? 1 : 0;
+        const bSame = (b.category || '') === (currentPost.category || '') ? 1 : 0;
+        return bSame - aSame;
+      });
+
+      document.getElementById('relatedSection').style.display = 'block';
+      relatedGrid.innerHTML = candidates.slice(0, 2).map(item => {
+        const slug = encodeURIComponent(item.slug || item.id);
+        const imgUrl = normalizeImageUrl(item.coverImage, DEFAULT_COVER);
+        const dt = formatDate(item.publishedAt || item.createdAt);
+        const cat = item.category || 'Tech';
+        const readLabel = item.readTime || (item.readTimeMinutes ? `${item.readTimeMinutes} min` : '4 min');
+        return `
+          <div class="blog-card">
+            <a href="/article/${slug}" class="blog-card-banner">
+              <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.title)}" class="blog-banner-img" loading="lazy" onerror="this.src='${DEFAULT_COVER}'">
+            </a>
+            <div class="blog-content-wrapper">
+              <a href="/index.html?topic=${encodeURIComponent(cat)}#blog" class="blog-topic text-tiny">${escapeHtml(cat)}</a>
+              <h3><a href="/article/${slug}" class="h3">${escapeHtml(item.title)}</a></h3>
+              <div class="wrapper-flex">
+                <div class="wrapper">
+                  <p class="meta-line">
+                    <time datetime="${escapeHtml(dt.iso)}">${escapeHtml(dt.label)}</time>
+                    <span class="separator"></span>
+                    <ion-icon name="time-outline"></ion-icon>
+                    <span>${escapeHtml(readLabel)}</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadRelatedPosts(currentPost) {
+      const cached = readHomeCache();
+      if (cached && cached.length > 1) {
+        renderRelatedPosts(cached, currentPost);
+        return;
+      }
+
+      try {
+        const snap = await getDocs(
+          query(collection(db, COLLECTION_NAME), where('status', '==', 'published'), limit(6))
+        );
+        const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderRelatedPosts(items, currentPost);
+      } catch (err) {
+        console.warn('Could not load related posts:', err);
+      }
+    }
+
+    async function initReader() {
+      const statusEl = document.getElementById('readerStatus');
+      const postId = getArticleIdentifier();
+      if (!postId) return;
+
+      statusEl.style.display = 'block';
+      statusEl.textContent = 'Loading article from AmosRise...';
+
+      try {
+        const post = await fetchArticleBySlugOrId(postId);
+        if (!post) {
+          statusEl.textContent = 'Article not found. Showing sample preview.';
+          statusEl.classList.add('error');
+          return;
+        }
+
+        const authorObj = typeof post.author === 'object' && post.author !== null ? post.author : null;
+        const authorName = authorObj?.name || post.author || 'AmosRise';
+        const authorBio = authorObj?.bio || post.authorBio || '';
+        const avatarUrl = normalizeImageUrl(authorObj?.avatar || post.authorAvatar, DEFAULT_AVATAR);
+        const coverUrl = normalizeImageUrl(post.coverImage, DEFAULT_COVER);
+        const category = post.category || 'Tech';
+        const title = post.title || 'Untitled Article';
+        const publishedDate = formatDate(post.publishedAt || post.createdAt);
+        const updatedDate = formatDate(post.updatedAt || post.publishedAt || post.createdAt);
+        const readLabel = post.readTime || (post.readTimeMinutes ? `${post.readTimeMinutes} min read` : '4 min read');
+
+        document.getElementById('breadcrumbCurrent').textContent = title;
+        const topicEl = document.getElementById('postTopic');
+        topicEl.textContent = category;
+        topicEl.href = `/index.html?topic=${encodeURIComponent(category)}#blog`;
+        document.getElementById('postTitle').textContent = title;
+
+        const authorAvatar = document.getElementById('authorAvatar');
+        authorAvatar.src = avatarUrl;
+        authorAvatar.alt = authorName;
+
+        const bioAvatar = document.getElementById('authorBioAvatar');
+        bioAvatar.src = avatarUrl;
+        bioAvatar.alt = authorName;
+
+        document.getElementById('authorName').textContent = authorName;
+        document.getElementById('authorBioName').textContent = `Written by ${authorName}`;
+        if (authorBio) {
+          document.getElementById('authorBioDesc').textContent = authorBio;
+        }
+
+        const dateEl = document.getElementById('postDate');
+        dateEl.textContent = publishedDate.label;
+        if (publishedDate.iso) dateEl.setAttribute('datetime', publishedDate.iso);
+
+        document.getElementById('postReadTime').textContent = readLabel;
+
+        const bannerImg = document.getElementById('postBanner');
+        bannerImg.src = coverUrl;
+        bannerImg.alt = post.coverAlt || title;
+
+        document.getElementById('postBody').innerHTML = formatArticleBody(post.content, post.body, post.excerpt);
+
+        const tagsEl = document.getElementById('articleTags');
+        if (Array.isArray(post.tags) && post.tags.length) {
+          tagsEl.innerHTML = post.tags
+            .map(t => {
+              const clean = String(t).replace(/^#/, '');
+              return `<a href="/index.html?tag=${encodeURIComponent(clean)}#blog" class="hashtag">#${escapeHtml(clean)}</a>`;
+            })
+            .join('');
+          tagsEl.style.display = 'flex';
+        } else {
+          tagsEl.style.display = 'none';
+        }
+
+        applySeoMetadata(post, coverUrl, authorName, publishedDate, updatedDate);
+        configureShareButtons(post);
+        statusEl.style.display = 'none';
+
+        loadRelatedPosts(post);
+      } catch (err) {
+        console.error('Reader Firestore error:', err);
+        statusEl.innerHTML = 'Unable to load article. Check your Firestore config and security rules.';
+        statusEl.classList.add('error');
+      }
+    }
+
+    initReader();
+  </script>
+
+  <!-- Ionicons -->
+  <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
+  <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+</body>
+
+</html>
