@@ -22,6 +22,9 @@ function unwrapFirestoreValue(val) {
   if ('doubleValue' in val) return Number(val.doubleValue);
   if ('timestampValue' in val) return val.timestampValue;
   if ('nullValue' in val) return null;
+  if ('arrayValue' in val) {
+    return (val.arrayValue.values || []).map(unwrapFirestoreValue);
+  }
   if ('mapValue' in val) {
     const out = {};
     for (const [k, v] of Object.entries(val.mapValue.fields || {})) {
@@ -43,7 +46,6 @@ export default async function handler(req) {
   const origin = `${url.protocol}//${url.host}`;
   const baseUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 
-  // Keep only canonical URLs that exist in your repo root
   const staticRoutes = [
     { loc: `${origin}/`, priority: '1.0', changefreq: 'daily' },
     { loc: `${origin}/privacy.html`, priority: '0.3', changefreq: 'monthly' },
@@ -51,6 +53,8 @@ export default async function handler(req) {
   ];
 
   const articleUrls = [];
+  const seenLocs = new Set(staticRoutes.map((r) => r.loc));
+  let fetchSucceeded = false;
 
   try {
     const res = await fetch(`${baseUrl}:runQuery`, {
@@ -59,12 +63,16 @@ export default async function handler(req) {
       body: JSON.stringify({
         structuredQuery: {
           from: [{ collectionId: COLLECTION_NAME }],
+          orderBy: [
+            { field: { fieldPath: 'publishedAt' }, direction: 'DESCENDING' },
+          ],
           limit: 500,
         },
       }),
     });
 
     if (res.ok) {
+      fetchSucceeded = true;
       const rows = await res.json();
       for (const row of Array.isArray(rows) ? rows : []) {
         const doc = row.document;
@@ -84,18 +92,24 @@ export default async function handler(req) {
         const slug = String(fields.slug || docId).trim();
         if (!slug) continue;
 
+        const loc = `${origin}/article/${encodeURIComponent(slug)}`;
+        if (seenLocs.has(loc)) continue;
+        seenLocs.add(loc);
+
         const lastmod =
           toIsoDate(fields.updatedAt) ||
           toIsoDate(fields.publishedAt) ||
           toIsoDate(fields.createdAt);
 
         articleUrls.push({
-          loc: `${origin}/article/${encodeURIComponent(slug)}`,
+          loc,
           lastmod,
           priority: '0.8',
           changefreq: 'weekly',
         });
       }
+    } else {
+      console.error('Sitemap Firestore error:', res.status, await res.text());
     }
   } catch (err) {
     console.error('Sitemap query failed:', err);
@@ -131,7 +145,9 @@ ${articleXml}
     status: 200,
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      'Cache-Control': fetchSucceeded
+        ? 'public, s-maxage=3600, stale-while-revalidate=86400'
+        : 'public, s-maxage=60',
     },
   });
 }
