@@ -8,7 +8,7 @@ const SITE_NAME = 'AmosRise';
 const DEFAULT_COVER = 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80';
 
 const BOT_UA_REGEX =
-  /facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|googlebot|bingbot|applebot|skypeuripreview|embedly|quora|redditbot/i;
+  /facebookexternalhit|facebot|meta-externalagent|meta-externalfetcher|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|googlebot|bingbot|applebot|skypeuripreview|embedly|quora|redditbot/i;
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -35,6 +35,12 @@ function normalizeImageUrl(url, fallback = DEFAULT_COVER) {
   } catch {
     return fallback;
   }
+}
+
+function toIsoDate(raw) {
+  if (!raw) return null;
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 function unwrapFirestoreValue(val) {
@@ -167,10 +173,13 @@ export default async function handler(req) {
     'Ideas, code, and stories worth sharing on AmosRise.'
   ).slice(0, 160);
   const image = normalizeImageUrl(post?.coverImage, DEFAULT_COVER);
+  const imageAlt = post?.coverAlt || fullTitle;
   const authorName =
     typeof post?.author === 'object' && post?.author !== null
       ? post.author.name || SITE_NAME
       : post?.author || SITE_NAME;
+  const publishedTime = toIsoDate(post?.publishedAt || post?.createdAt);
+  const modifiedTime = toIsoDate(post?.updatedAt || post?.publishedAt || post?.createdAt);
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -189,12 +198,18 @@ export default async function handler(req) {
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:image" content="${escapeHtml(image)}">
   <meta property="og:image:secure_url" content="${escapeHtml(image)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escapeHtml(imageAlt)}">
   <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
+  ${publishedTime ? `<meta property="article:published_time" content="${escapeHtml(publishedTime)}">` : ''}
+  ${modifiedTime ? `<meta property="article:modified_time" content="${escapeHtml(modifiedTime)}">` : ''}
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(fullTitle)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(image)}">
+  <meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}">
 </head>
 <body>
   <h1>${escapeHtml(fullTitle)}</h1>
