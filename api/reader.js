@@ -7,6 +7,9 @@ const COLLECTION_NAME = 'articles';
 const SITE_NAME = 'AmosRise';
 const DEFAULT_COVER = 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80';
 
+const BOT_UA_REGEX =
+  /facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|pinterest|googlebot|bingbot/i;
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -20,6 +23,9 @@ function normalizeImageUrl(url, fallback = DEFAULT_COVER) {
   if (!url || !String(url).trim()) return fallback;
   try {
     const parsed = new URL(String(url).trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return fallback;
+    }
     if (parsed.hostname.includes('dropbox.com')) {
       parsed.searchParams.delete('dl');
       parsed.searchParams.set('raw', '1');
@@ -67,7 +73,7 @@ function parseFirestoreDoc(docJson) {
 async function fetchArticleBySlug(slug) {
   const baseUrl = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 
-  // 1. Direct lookup by document ID (slug-as-doc-id)
+  // 1. Direct lookup by document ID
   const directRes = await fetch(`${baseUrl}/${COLLECTION_NAME}/${encodeURIComponent(slug)}`, {
     headers: { Accept: 'application/json' },
   });
@@ -78,6 +84,8 @@ async function fetchArticleBySlug(slug) {
     if (post && (post.status || 'published') === 'published') {
       return post;
     }
+  } else if (directRes.status !== 404) {
+    console.error('Firestore direct lookup failed:', directRes.status, await directRes.text());
   }
 
   // 2. Fallback structured query by `slug` field
@@ -88,35 +96,33 @@ async function fetchArticleBySlug(slug) {
       structuredQuery: {
         from: [{ collectionId: COLLECTION_NAME }],
         where: {
-          compositeFilter: {
-            op: 'AND',
-            filters: [
-              {
-                fieldFilter: {
-                  field: { fieldPath: 'slug' },
-                  op: 'EQUAL',
-                  value: { stringValue: slug },
-                },
-              },
-              {
-                fieldFilter: {
-                  field: { fieldPath: 'status' },
-                  op: 'EQUAL',
-                  value: { stringValue: 'published' },
-                },
-              },
-            ],
+          fieldFilter: {
+            field: { fieldPath: 'slug' },
+            op: 'EQUAL',
+            value: { stringValue: slug },
           },
         },
-        limit: 1,
+        limit: 3,
       },
     }),
   });
 
-  if (!queryRes.ok) return null;
+  if (!queryRes.ok) {
+    console.error('Firestore slug query failed:', queryRes.status, await queryRes.text());
+    return null;
+  }
+
   const rows = await queryRes.json();
-  const match = Array.isArray(rows) ? rows.find((r) => r.document) : null;
-  return match ? parseFirestoreDoc(match.document) : null;
+  if (!Array.isArray(rows)) return null;
+
+  for (const row of rows) {
+    if (!row.document) continue;
+    const post = parseFirestoreDoc(row.document);
+    if (post && (post.status || 'published') === 'published') {
+      return post;
+    }
+  }
+  return null;
 }
 
 export default async function handler(req) {
@@ -130,9 +136,25 @@ export default async function handler(req) {
 
   const origin = `${url.protocol}//${url.host}`;
   const canonicalUrl = slug ? `${origin}/article/${encodeURIComponent(slug)}` : `${origin}/reader.html`;
-  const readerRedirectUrl = slug
-    ? `${origin}/reader.html?id=${encodeURIComponent(slug)}`
-    : `${origin}/reader.html`;
+  const userAgent = req.headers.get('user-agent') || '';
+  const isCrawler = BOT_UA_REGEX.test(userAgent);
+
+  // For real browsers, serve reader.html directly so there is no "Loading..." redirect bounce
+  if (!isCrawler) {
+    const readerRes = await fetch(`${origin}/reader.html`, {
+      headers: { Accept: 'text/html' },
+    });
+    if (readerRes.ok) {
+      const readerHtml = await readerRes.text();
+      return new Response(readerHtml, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400',
+        },
+      });
+    }
+  }
 
   const post = slug ? await fetchArticleBySlug(slug) : null;
 
@@ -154,6 +176,7 @@ export default async function handler(req) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  ${post ? '' : '<meta name="robots" content="noindex, nofollow">'}
   <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="author" content="${escapeHtml(authorName)}">
@@ -164,17 +187,17 @@ export default async function handler(req) {
   <meta property="og:title" content="${escapeHtml(fullTitle)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:image" content="${escapeHtml(image)}">
+  <meta property="og:image:secure_url" content="${escapeHtml(image)}">
   <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(fullTitle)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(image)}">
-  <meta http-equiv="refresh" content="0;url=${escapeHtml(readerRedirectUrl)}">
 </head>
 <body>
-  <p>Loading <a href="${escapeHtml(readerRedirectUrl)}">${escapeHtml(fullTitle)}</a>...</p>
-  <script>window.location.replace(${JSON.stringify(readerRedirectUrl)});</script>
+  <h1>${escapeHtml(fullTitle)}</h1>
+  <p>${escapeHtml(description)}</p>
 </body>
 </html>`;
 
@@ -182,7 +205,9 @@ export default async function handler(req) {
     status: post ? 200 : 404,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=86400',
+      'Cache-Control': post
+        ? 'public, s-maxage=600, stale-while-revalidate=86400'
+        : 'public, s-maxage=60',
     },
   });
 }
